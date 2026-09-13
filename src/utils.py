@@ -2,8 +2,17 @@ import yaml
 from pathlib import Path
 import random
 
+__all__ = ["get_project_root", "load_config"]
+
 def get_project_root() -> Path:
     return Path(__file__).parent.parent
+
+# Define a constructor that converts the parsed list into a tuple
+def tuple_constructor(loader, node):
+    return tuple(loader.construct_sequence(node))
+
+# Register the constructor with the SafeLoader
+yaml.SafeLoader.add_constructor('!tuple', tuple_constructor)
 
 def load_config(file_name: str = "config.yaml") -> dict:
     config_path = get_project_root() / file_name
