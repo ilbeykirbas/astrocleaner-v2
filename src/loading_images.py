@@ -27,8 +27,8 @@ splits = {split: dataset_path / fname \
 
 noise_transform_params = config["data"]["transforms"]["parameters"]["noise_transform"]
 
-train_base_transform = set_base_transform(is_training=True)
-eval_base_transform = set_base_transform(is_training=False)
+train_base_transform = set_base_transform(data_augmentation=True)
+eval_base_transform = set_base_transform(data_augmentation=False)
 noise_transform = satellite_degradation_transform(**noise_transform_params)
 
 def get_base_transform_for_split(split: str) -> v2.Compose:
@@ -111,7 +111,7 @@ def ensure_split_cached(split: str, target_dir: Path, raw_csv: Path, raw_img_dir
     return meta_csv_path
 
 def load_eurosat(split: str = "train", dynamic_train: bool = True) -> Dataset:
-    if split == "train" and dynamic_train:
+    if split.lower() == "train" and dynamic_train:
         return CustomNoisyImageDataset(
             csv_file=splits["train"],
             img_dir=dataset_path,
@@ -125,4 +125,5 @@ def load_eurosat(split: str = "train", dynamic_train: bool = True) -> Dataset:
         raw_csv=splits[split],
         raw_img_dir=dataset_path
     )
+
     return StaticNoisyDataset(metadata_csv=cached_meta_path)

@@ -3,18 +3,18 @@ import torch
 from src.utils import load_config
 
 config = load_config()
-base_transform_params = config["data"]["transforms"]["parameters"]["base_transform"]
+data_augmentation_params = config["data"]["transforms"]["parameters"]["data_augmentation"]
 
-def set_base_transform(is_training: bool) -> v2.Compose:
+def set_base_transform(data_augmentation: bool) -> v2.Compose:
     steps = []
     steps.append(v2.ToImage())                      # Converts PIL Image/NumPy array to a Tensor representation
-    if is_training:
-        steps.extend(data_augmentation(**base_transform_params))
+    if data_augmentation:
+        steps.extend(add_data_augmentation(**data_augmentation_params))
         
     steps.append(v2.ToDtype(torch.float32, scale=True))  # Scales uint8 [0, 255] to float32 [0.0, 1.0]
     return v2.Compose(steps)
 
-def data_augmentation(
+def add_data_augmentation(
     horizontal_flip: float = 0.25,
     vertical_flip: float = 0.25,
     random_rotation_range: tuple = (-30, 30),
