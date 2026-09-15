@@ -74,11 +74,13 @@ class StaticNoisyDataset(Dataset):
 
 def ensure_split_cached(split: str, target_dir: Path, raw_csv: Path, raw_img_dir: Path) -> Path:
     split_dir = target_dir / split
-    meta_csv_path = target_dir / "metadata" / f"{split}.csv"
+    metadata_dir = target_dir / "metadata" 
+    meta_csv_path = metadata_dir / f"{split}.csv"
 
     if meta_csv_path.exists():
         return meta_csv_path
 
+    metadata_dir.mkdir(parents=True, exist_ok=True)
     split_dir.mkdir(parents=True, exist_ok=True)
     noisy_dir = split_dir / "noisy"
     clean_dir = split_dir / "clean"
@@ -110,7 +112,7 @@ def ensure_split_cached(split: str, target_dir: Path, raw_csv: Path, raw_img_dir
     pd.DataFrame(records).to_csv(meta_csv_path, index=False)
     return meta_csv_path
 
-def load_eurosat(split: str = "train", dynamic_train: bool = True) -> Dataset:
+def load_eurosat(split: str = "train", dynamic_train: bool = False) -> Dataset:
     if split.lower() == "train" and dynamic_train:
         return CustomNoisyImageDataset(
             csv_file=splits["train"],
