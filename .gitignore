@@ -2,6 +2,10 @@
 notebooks/
 data/
 scripts/
+models/
+results/
+mlruns/
+mlruns.db
 config.yaml
 
 # Byte-compiled / optimized / DLL files

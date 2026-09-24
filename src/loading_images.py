@@ -100,12 +100,12 @@ def ensure_split_cached(split: str, target_dir: Path, raw_csv: Path, raw_img_dir
         clean = base_transform(img) if base_transform else img
         noisy = noise_transform(clean)
 
-        out_name = Path(img_id).name
+        out_name = f"{Path(img_id).stem}.png"
         clean_save_path = clean_dir / out_name
         noisy_save_path = noisy_dir / out_name
 
-        F.to_pil_image(clean).save(clean_save_path)
-        F.to_pil_image(noisy).save(noisy_save_path)
+        F.to_pil_image(clean).save(clean_save_path, format="PNG")
+        F.to_pil_image(noisy).save(noisy_save_path, format="PNG")
         
         records.append({"clean_path": str(clean_save_path), "noisy_path": str(noisy_save_path)})
 
