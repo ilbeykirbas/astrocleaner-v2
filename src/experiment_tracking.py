@@ -1,7 +1,4 @@
 from abc import ABC, abstractmethod
-from contextlib import nullcontext
-import os
-
 
 class BaseTracker(ABC):
     @abstractmethod
@@ -16,7 +13,7 @@ class BaseTracker(ABC):
 
     @abstractmethod
     def log_figure(
-        self, name: str, figure: object, step: int | None = None
+        self, name: str, path: str, figure: object, step: int | None = None
     ) -> None:
         pass
 
@@ -44,15 +41,23 @@ class MLflowTracker(BaseTracker):
         self.mlflow = mlflow
         self.mlflow.set_tracking_uri(tracking_uri)
         self.mlflow.set_experiment(experiment_name)
-        self.active_run = self.mlflow.start_run(run_name=run_name)
+        runs = mlflow.search_runs(filter_string=f"tags.mlflow.runName = '{run_name}'")
+
+        if not runs.empty:
+            existing_run_id = runs.iloc[0]["run_id"]
+            self.active_run = self.mlflow.start_run(run_id=existing_run_id)
+        else:
+            print(f"No existing run found with the name: {run_name}")
+            print(f"Creating run with name {run_name}...")
+            self.active_run = self.mlflow.start_run(run_name=run_name)
 
     def log_params(self, params: dict[str, object]) -> None:
         self.mlflow.log_params(params)
 
     def log_figure(
-        self, name: str, figure: object, step: int | None = None
+        self, name: str, path: str, figure: object, step: int | None = None
     ) -> None:
-       filename = f"plots/{name}_step_{step}.png" if step else f"plots/{name}.png"
+       filename = f"{path}/{name}_step_{step}.png" if step else f"{path}/{name}.png"
        self.mlflow.log_figure(figure, filename)
 
     def log_metrics(
@@ -83,7 +88,7 @@ class ConsoleTracker(BaseTracker):
         print(f"[METRICS] {step_str}{metrics_str}")
 
     def log_figure(
-        self, name: str, figure: object, step: int | None = None
+        self, name: str, path: str, figure: object, step: int | None = None
     ) -> None:
        pass
 
@@ -96,9 +101,7 @@ class ConsoleTracker(BaseTracker):
         print("[FINISHED] Run completed.")
 
 
-def get_tracker(
-    tracker_type: str, project_name: str, run_name: str | None = None, **kwargs
-) -> BaseTracker:
+def get_tracker(tracker_type: str, project_name: str, run_name: str | None = None, **kwargs) -> BaseTracker:
     mapping = {
         "mlflow": lambda: MLflowTracker(project_name, run_name, **kwargs),
         "console": lambda: ConsoleTracker(),
