@@ -3,15 +3,19 @@ import json
 
 @dataclass
 class ModelConfig:
-    tracker: str | None
-
+    type_name: str
     def save(self, path: str):
         with open(path, 'w') as f:
             json.dump(asdict(self), f, indent=4)
 
 @dataclass
-class AstroCleanerCustomModelConfig(ModelConfig):
-    pass
+class MobileUNetModelConfig(ModelConfig):
+    depth: int = 3
+    kernel_size: int = 3
+    start_features: int = 64
+
+    def save(self, path: str):
+        super().save(path)    
 
 @dataclass
 class UNetModelConfig(ModelConfig):
@@ -25,6 +29,7 @@ class UNetModelConfig(ModelConfig):
 @dataclass
 class TrainingConfig:
     model: ModelConfig 
+    tracker: str | None 
     learning_rate: float = 1e-4
     batch_size: int = 64
     epochs: int = 25
@@ -37,9 +42,12 @@ class TrainingConfig:
 
 @dataclass
 class TestConfig:
-    metrics: list[str]
+    tracker: str | None
+    metrics: tuple[str]
     batch_size: int = 32
-
+    num_workers: int | None = None
+    pin_memory: bool | None = None
+    
     def save(self, path: str):
         with open(path, 'w') as f:
             json.dump(asdict(self), f, indent=4)
