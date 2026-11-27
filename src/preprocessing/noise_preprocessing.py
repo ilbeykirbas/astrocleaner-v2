@@ -1,23 +1,37 @@
 from torchvision.transforms import v2
-from src.utils import randomized_pass
-from src.preprocessing.noises import add_blur, add_poisson_gaussian_noise, add_awgn, add_stripe_and_impulse
+from src.preprocessing.noises import speckle, row_stripe, salt_pepper, poisson, cosmic_ray
 
 def satellite_degradation_transform(
     noise_settings: dict,
-    blur_p: float = 0.5,
-    poisson_gaussian_p: float = 0.8,
-    push_broom_p: float = 0.2,    
+    noise_prob: float = 0.80,
+    preserve_noise_prob: bool = True,
+    salt_pepper_p: float = 0.5,
+    speckle_p: float = 0.4,
+    row_stripe_p: float = 0.3,
+    poisson_p: float = 0.4,
+    cosmic_ray_p: float = 0.3
 ) -> v2.Compose:
-    steps = []
-    if randomized_pass(blur_p):
-        steps.append(v2.Lambda(lambda x: add_blur(x, **noise_settings["blur"])))
-                     
-    if randomized_pass(poisson_gaussian_p):
-        steps.append(v2.Lambda(lambda x: add_poisson_gaussian_noise(x, **noise_settings["poisson_gaussian"])))
-    else:
-        steps.append(v2.Lambda(lambda x: add_awgn(x, **noise_settings["awgn"])))
-                     
-    if randomized_pass(push_broom_p):
-        steps.append(v2.Lambda(lambda x: add_stripe_and_impulse(x, **noise_settings["stripe_and_pulse"])))
+    chain_prob = noise_prob
+    if preserve_noise_prob:
+        p_none = 1.0
+        for p in (salt_pepper_p, speckle_p, row_stripe_p, poisson_p, cosmic_ray_p):
+            p_none *= 1.0 - p
 
-    return v2.Compose(steps)
+        if p_none >= 1.0:
+            raise ValueError("All of the noise probabilities are set to 0 or lower, noises cannot be applied.")
+
+        chain_prob = noise_prob / (1.0 - p_none)
+        if chain_prob > 1.0:
+            raise ValueError(
+                f"noise_prob cannot be {noise_prob}, it can be at most {1.0 - p_none:.3f}."
+            )
+
+    steps = [
+        v2.RandomApply([v2.Lambda(lambda x: salt_pepper(x, **noise_settings["salt_pepper"]))], p=salt_pepper_p),
+        v2.RandomApply([v2.Lambda(lambda x: speckle(x, **noise_settings["speckle"]))], p=speckle_p),
+        v2.RandomApply([v2.Lambda(lambda x: row_stripe(x, **noise_settings["row_stripe"]))], p=row_stripe_p),
+        v2.RandomApply([v2.Lambda(lambda x: poisson(x, **noise_settings["poisson"]))], p=poisson_p),
+        v2.RandomApply([v2.Lambda(lambda x: cosmic_ray(x))], p=cosmic_ray_p),
+    ]
+
+    return v2.Compose([v2.RandomApply(steps, p=chain_prob)])

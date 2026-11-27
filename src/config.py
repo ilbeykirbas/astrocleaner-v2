@@ -27,14 +27,27 @@ class UNetModelConfig(ModelConfig):
         super().save(path)
 
 @dataclass
+class CombinedLossConfig:
+    ssim_alpha: float = 0.25
+    ssim_sigma: float = 0.5
+    data_range: float = 1.0
+
+@dataclass
 class TrainingConfig:
-    model: ModelConfig 
     tracker: str | None 
-    learning_rate: float = 1e-4
-    batch_size: int = 64
-    epochs: int = 25
+    learning_rate: float = 1e-4 
+    batch_size: int = 64 
+    epochs: int = 25    
+    metrics: tuple[str] | None = None
+    pin_memory: bool | None = None
+    persistent_workers: bool | None = None
     optimizer: str = "adam"
     criterion: str = "l1_ssim"
+    device: str = "cuda"
+    dynamic_training: bool = False
+    augment: bool = False
+    data_from_kaggle: bool = True
+    dynamic_seed: int | None = 42
 
     def save(self, path: str):
         with open(path, 'w') as f:
@@ -45,9 +58,9 @@ class TestConfig:
     tracker: str | None
     metrics: tuple[str]
     batch_size: int = 32
-    num_workers: int | None = None
-    pin_memory: bool | None = None
-    
+    data_from_kaggle: bool = True
+    model_source: str = "local"
+
     def save(self, path: str):
         with open(path, 'w') as f:
             json.dump(asdict(self), f, indent=4)

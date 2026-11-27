@@ -1,10 +1,12 @@
 # Özel klasörler/ayarlama dosyaları
 notebooks/
 data/
-scripts/
 models/
-results/
 mlruns/
+plots/
+results/
+local_scripts/
+experiments/
 mlruns.db
 config.yaml
 
