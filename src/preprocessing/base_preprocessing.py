@@ -2,10 +2,13 @@ from torchvision.transforms import v2
 import torch
 from src.utils import load_config
 
-config = load_config()
-data_augmentation_params = config["data"]["transforms"]["parameters"]["data_augmentation"]
-
 def set_base_transform(data_augmentation: bool) -> v2.Compose:
+    config = load_config()
+    data_augmentation_params = config.get("data", {}).get("transforms", {}).get("parameters", {}).get("data_augmentation", {})
+
+    if not data_augmentation_params:
+        raise ValueError("Data augmentation parameters are not found in config file.")
+
     steps = []
     steps.append(v2.ToImage())                      # Converts PIL Image/NumPy array to a Tensor representation
     if data_augmentation:
@@ -28,7 +31,6 @@ def add_data_augmentation(
         steps.append(v2.RandomHorizontalFlip(p=horizontal_flip))
         steps.append(v2.RandomVerticalFlip(p=vertical_flip))
         steps.append(v2.RandomRotation(degrees=random_rotation_range))
-    if reflection_mode:
         steps.append(v2.CenterCrop(size=image_size))
     
     return steps

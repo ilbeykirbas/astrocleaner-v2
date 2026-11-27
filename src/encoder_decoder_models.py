@@ -4,7 +4,7 @@ import torch.nn.functional as F
 from src.config import UNetModelConfig, MobileUNetModelConfig
 
 class DoubleConv(nn.Module):
-    def __init__(self, in_channels: int, out_channels: int, kernel_size: int = 3, stride: int = 1, padding: int = 1, bias: bool = False) -> None:
+    def __init__(self, in_channels: int, out_channels: int, kernel_size: int = 3, stride: int = 1, padding: int = 1, bias: bool = False):
         super(DoubleConv, self).__init__()
         self.double_conv = nn.Sequential(
             nn.Conv2d(in_channels, out_channels, kernel_size=kernel_size, stride=stride, padding=padding, bias=bias),
@@ -75,7 +75,7 @@ class LightDecoderConv(nn.Module):
         return self.block(x)
 
 class DownsamplingLayer(nn.Module):
-    def __init__(self, depth: int = 3, start_features: int = 64, kernel_size: int = 3, stride: int = 1) -> None:
+    def __init__(self, depth: int = 3, start_features: int = 64, kernel_size: int = 3, stride: int = 1):
         super().__init__()
         self.convs = nn.ModuleList()
         self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
@@ -97,7 +97,7 @@ class DownsamplingLayer(nn.Module):
         return skips[-1], skips[:-1]
         
 class UpsamplingLayer(nn.Module):
-    def __init__(self, depth: int = 3, start_features: int = 64, kernel_size: int = 3, stride: int = 1) -> None:
+    def __init__(self, depth: int = 3, start_features: int = 64, kernel_size: int = 3, stride: int = 1):
         super().__init__()
         self.up_convs = nn.ModuleList()
         self.double_convs = nn.ModuleList()
@@ -129,7 +129,7 @@ class UpsamplingLayer(nn.Module):
         return x
         
 class LightDownsamplingLayer(nn.Module):
-    def __init__(self, depth: int = 3, start_features: int = 64) -> None:
+    def __init__(self, depth: int = 3, start_features: int = 64):
         super().__init__()
         self.stages = nn.ModuleList()
         self.pool = nn.MaxPool2d(kernel_size=2, stride=2)
@@ -155,7 +155,7 @@ class LightDownsamplingLayer(nn.Module):
         return skips[-1], skips[:-1]
 
 class LightUpsamplingLayer(nn.Module):
-    def __init__(self, depth: int = 3, start_features: int = 64) -> None:
+    def __init__(self, depth: int = 3, start_features: int = 64):
         super().__init__()
         self.up_blocks = nn.ModuleList()
         self.upsample = nn.Upsample(scale_factor=2, mode="bilinear", align_corners=False)
@@ -196,7 +196,7 @@ class CustomMobileUNet(nn.Module):
                  cfg: MobileUNetModelConfig,
                  in_channels: int = 3, 
                  out_channels: int = 3, 
-                 stride: int = 1) -> None:
+                 stride: int = 1):
         super(CustomMobileUNet, self).__init__()
         depth = cfg.depth
         start_features = cfg.start_features
@@ -221,7 +221,7 @@ class FlexibleUNet(nn.Module):
                  cfg: UNetModelConfig,
                  in_channels: int = 3, 
                  out_channels: int = 3, 
-                 stride: int = 1) -> None:
+                 stride: int = 1):
         super(FlexibleUNet, self).__init__()
         depth = cfg.depth
         kernel_size = cfg.kernel_size
