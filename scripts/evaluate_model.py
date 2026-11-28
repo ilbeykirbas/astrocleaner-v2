@@ -181,7 +181,7 @@ if __name__ == "__main__":
     model_info = args.model_info.lower().strip()
     parts = model_info.split("-")
 
-    if len(parts) < 2:
+    if len(parts) != 3:
         raise ValueError(f"Invalid model name format: {model_info}. Correct format: [model_name]-[model_version]-fp32 or [model_name]-int8-eval")
 
     model_name = format_model_name(parts[0])
