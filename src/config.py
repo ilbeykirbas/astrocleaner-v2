@@ -4,6 +4,7 @@ import json
 @dataclass
 class ModelConfig:
     type_name: str
+    
     def save(self, path: str):
         with open(path, 'w') as f:
             json.dump(asdict(self), f, indent=4)

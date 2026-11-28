@@ -22,8 +22,7 @@ from src.utils import (
     is_dir_empty,
     clear_dir,
     get_metrics,
-    format_model_name,
-    str_eq
+    format_model_name
 )
 
 
@@ -325,12 +324,12 @@ if __name__ == "__main__":
     dataset_name = get_dataset_name(data_from_kaggle=data_from_kaggle)
     train_dataset_name = "dynamic" if dynamic_training else dataset_name
 
-    if str_eq(training_params.get("device", ""), "cuda") and torch.cuda.is_available():
+    if training_params.get("device", "").lower() == "cuda" and torch.cuda.is_available():
         device = "cuda"
     else:
         device = "cpu"
 
-    if str_eq(training_params.get("criterion", ""), "l1_ssim"):
+    if training_params.get("criterion", "").lower() == "l1_ssim":
         loss_params = config.get("combined_loss_params", {})
         alpha = loss_params.get("ssim_alpha", 0.35)
         sigma = loss_params.get("ssim_sigma", 0.5)

@@ -8,7 +8,7 @@ from torchvision.transforms import v2
 
 from src.preprocessing.base_preprocessing import set_base_transform
 from src.preprocessing.noise_preprocessing import satellite_degradation_transform
-from src.utils import load_config, get_project_path, str_eq
+from src.utils import load_config, get_project_path
 
 
 class CustomNoisyImageDataset(Dataset):
@@ -79,8 +79,8 @@ def create_dataset(
     dynamic_seed: int | None = 42
 ) -> Dataset:
     cfg = config or load_config()
-
-    is_train = str_eq(split, "train")
+    split = split.lower()
+    is_train = split == "train"
     should_augment = (is_train if augment is None else augment) if is_train else False
 
     if is_train and dynamic_train:

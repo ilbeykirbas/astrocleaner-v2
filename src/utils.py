@@ -65,16 +65,6 @@ def load_config(file_name: str = "config.yaml") -> dict:
 def random_value_from_uniform(a: float, b: float) -> float:
     return torch.empty(1).uniform_(a, b).item() 
 
-def str_eq(str1: str, str2: str) -> bool:
-    return str1.casefold() == str2.casefold()
-
-def str_in_list(key_str: str, strings: list | tuple | set) -> bool:
-    target = key_str.casefold()
-    return any(target == s.casefold() for s in strings)
-
-def str_contains(string: str, substr: str) -> bool:
-    return substr.casefold() in string.casefold()
-
 def get_number_of_suggested_workers():
     num_gpus = torch.cuda.device_count()
     num_cpu_cores = os.cpu_count() or 1
@@ -84,22 +74,22 @@ def get_number_of_suggested_workers():
 
 def get_optimizer(model_params, cfg: TrainingConfig) -> torch.optim.Optimizer:
     optim_type = cfg.optimizer.lower()
-    if str_eq(optim_type, "adam"):
+    if optim_type == "adam":
         return torch.optim.Adam(model_params, lr=cfg.learning_rate)
-    elif str_eq(optim_type, "sgd"):
+    elif optim_type == "sgd":
         return torch.optim.SGD(model_params, lr=cfg.learning_rate, momentum=0.9)
-    elif str_eq(optim_type, "adamw"):
+    elif optim_type == "adamw":
         return torch.optim.AdamW(model_params, lr=cfg.learning_rate)
     else:
         raise ValueError(f"Unsupported optimizer type: {optim_type}")
 
 def get_criterion(cfg: TrainingConfig, combined_loss_cfg: CombinedLossConfig | None) -> nn.Module:
     criterion_type = cfg.criterion.lower()
-    if str_eq(criterion_type, "l1"):
+    if criterion_type == "l1":
         return nn.L1Loss()
-    elif str_eq(criterion_type, "mse"):
+    elif criterion_type == "mse":
         return nn.MSELoss()
-    elif str_eq(criterion_type, "l1_ssim"):
+    elif criterion_type == "l1_ssim":
         if combined_loss_cfg is None:
             raise ValueError("Loss config is not given for combined loss!")
         return CombinedL1SSIMLoss(**asdict(combined_loss_cfg))
@@ -111,14 +101,14 @@ def get_metrics(cfg: TrainingConfig | TestConfig, ssim_sigma: float | None = Non
     if cfg.metrics:
         for metric in cfg.metrics:
             metric = metric.lower()
-            if str_eq(metric, "psnr"):
+            if metric == "psnr":
                 metric_dict[metric] = PeakSignalNoiseRatio(data_range=1.0)
-            elif str_eq(metric, "ssim"):
+            elif metric == "ssim":
                 sigma = ssim_sigma if ssim_sigma else 0.5
                 metric_dict[metric] = StructuralSimilarityIndexMeasure(data_range=1.0, sigma=sigma)
-            elif str_eq(metric, "l1"):
+            elif metric == "l1":
                 metric_dict[metric] = nn.L1Loss()
-            elif str_eq(metric, "mse"):
+            elif metric == "mse":
                 metric_dict[metric] = nn.MSELoss()
             else:
                 raise ValueError(f"Unsupported metric type: {metric}")
@@ -152,10 +142,11 @@ def build_model(
     start_features: int,
     device: str,
 ) -> nn.Module:
-    if str_eq(model_type_name, "unet"):
+    model_type_name = model_type_name.lower()
+    if model_type_name == "unet":
         model_cfg = UNetModelConfig(type_name="unet", depth=depth, start_features=start_features, kernel_size=kernel_size)
         return FlexibleUNet(model_cfg).to(device)
-    elif str_eq(model_type_name, "mobile_unet"):
+    elif model_type_name == "mobile_unet":
         model_cfg = MobileUNetModelConfig(type_name="mobile_unet", depth=depth, start_features=start_features, kernel_size=kernel_size)
         return CustomMobileUNet(model_cfg).to(device)
     raise ValueError(f"Unsupported model type: '{model_type_name}'")
@@ -181,7 +172,7 @@ def load_model(
     config = load_config()
 
     precision = precision.lower()
-    if not str_in_list(precision, ("fp32", "int8")):
+    if precision not in ("fp32", "int8"):
         raise ValueError(f"Invalid precision: '{precision}'. Must be 'fp32' or 'int8'.")
 
     if model_dir is None:
@@ -193,27 +184,14 @@ def load_model(
 
     target_dir = base_dir / model_name / precision
     if not target_dir.is_dir():
-        candidate_dir = base_dir / f"{model_name}_{precision}"
-        if candidate_dir.is_dir():
-            target_dir = candidate_dir
-        else:
-            matching_dirs = [
-                d for d in base_dir.iterdir()
-                if d.is_dir()
-                and d.name.lower().startswith(f"{model_name.lower()}_")
-                and precision in d.name.lower()
-            ]
-            if matching_dirs:
-                target_dir = matching_dirs[0]
-            else:
-                raise FileNotFoundError(
-                    f"No directory matching model_name='{model_name}' and precision='{precision}' was found under '{base_dir}'."
-                )
+        raise FileNotFoundError(
+            f"No directory matching model_name='{model_name}' and precision='{precision}' was found under '{base_dir}'."
+        )
 
-    if str_eq(precision, "int8"):
+    if precision == "int8":
         target = target.lower()
 
-        if str_in_list(target, ("eval", "pt2")):
+        if target in ("eval", "pt2"):
             pt2_files = list(target_dir.glob("*.pt2"))            
             if not pt2_files:
                 raise FileNotFoundError(
@@ -224,7 +202,7 @@ def load_model(
             print(f"Loading .pt2 model for evaluation: {selected_pt2.name}")
             return _load_pt2(selected_pt2)
 
-        elif str_in_list(target, ("deploy", "pte")):
+        elif target in ("deploy", "pte"):
             pte_files = list(target_dir.glob("*.pte"))
             if not pte_files:
                 raise FileNotFoundError(
@@ -245,13 +223,15 @@ def load_model(
     if not pt_files:
         raise FileNotFoundError(f"No .pt checkpoint found in '{target_dir}' for FP32 precision.")
 
-    if str_eq(model_version, "best"):
+    model_version = model_version.lower()
+
+    if model_version == "best":
         best_files = [f for f in pt_files if "best" in f.name]
         candidates = best_files if best_files else pt_files
 
         selected_file = min(candidates, key=get_loss_from_filename)
 
-    elif str_eq(model_version, "latest"):
+    elif model_version == "latest":
         latest_files = [f for f in pt_files if "latest" in f.name]
         if latest_files:
             selected_file = latest_files[0]
@@ -263,7 +243,7 @@ def load_model(
     print(f"Selected FP32 Checkpoint ({model_version}): {selected_file.name}")
 
     models_params_cfg = config.get("models", {}).get("params", {})
-    clean_key = target_dir.parent.name if str_in_list(target_dir.name, ("fp32", "int8")) else target_dir.name
+    clean_key = target_dir.parent.name if target_dir.name in ("fp32", "int8") else target_dir.name
     clean_key = clean_key.replace("_fp32", "").replace("_int8", "")
 
     matched_config_key = None
@@ -312,7 +292,7 @@ def load_model_from_hf(
     repo_files = list_repo_files(repo_id, revision=revision)
     prefix = f"{precision}/"
 
-    if str_eq(precision, "int8"):
+    if precision == "int8":
         target = target.lower()
         if target in ("eval", "pt2"):
             ext = ".pt2"
@@ -327,7 +307,7 @@ def load_model_from_hf(
 
         local_path = Path(hf_hub_download(repo_id=repo_id, filename=candidates[0], revision=revision))
         print(f"Loaded from HF ({repo_id}): {candidates[0]}")
-        return _load_pt2(local_path) if str_eq(ext, ".pt2") else _load_pte(local_path)
+        return _load_pt2(local_path) if ext == ".pt2" else _load_pte(local_path)
 
     if device is None:
         device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -336,10 +316,12 @@ def load_model_from_hf(
     if not pt_files:
         raise FileNotFoundError(f"No '{prefix}*.pt' checkpoint found in HF repo '{repo_id}'.")
 
-    if str_eq(model_version, "best"):
+    model_version = model_version.lower()
+
+    if model_version == "best":
         best_files = [f for f in pt_files if "best" in Path(f).name]
         selected_file = min(best_files or pt_files, key=get_loss_from_filename)
-    elif str_eq(model_version, "latest"):
+    elif model_version == "latest":
         latest_files = [f for f in pt_files if "latest" in Path(f).name]
         selected_file = latest_files[0] if latest_files else pt_files[-1]
     else:
@@ -377,7 +359,7 @@ def resolve_model_source(
     model_run_id: str | None = None
 ) -> tuple[str | None, str | None, str | None]:
     model_source = model_source.lower()
-    if str_eq(model_source, "hf"):
+    if model_source in ("hf", "huggingface"):
         if hf_repo:
             return hf_repo, hf_revision, None
         elif hf_revision:
@@ -395,7 +377,7 @@ def resolve_model_source(
             print(f"WARNING: Revision is not fixed for '{model_name}'; the latest version (main) will be loaded from HF.")
 
         return entry["repo_id"], revision, None
-    elif str_eq(model_source, "mlflow"):
+    elif model_source == "mlflow":
         if model_run_id:
             return None, None, model_run_id
         
@@ -412,7 +394,6 @@ def resolve_model_source(
 
 def load_model_with_info(
     model_info: str,
-    model_source: str = "local",
     hf_repo: str | None = None,
     hf_revision: str | None = None,
     model_run_id: str | None = None,
@@ -420,8 +401,8 @@ def load_model_with_info(
     device: str | None = None
 ) -> tuple[nn.Module, str]:
     config = load_config()
-    info_lower = model_info.lower()
-    parts = info_lower.strip().split("-")
+    info_lower = model_info.strip().lower()
+    parts = info_lower.split("-")
 
     if "int8" in info_lower:
         precision = "int8"
@@ -430,7 +411,7 @@ def load_model_with_info(
         if len(parts) == 2:
             model_name = parts[0]
             target = "deploy"
-        elif len(parts) == 3 and str_eq(parts[1], "int8"):
+        elif len(parts) == 3 and parts[1] == "int8":
             model_name = parts[0]
             target = parts[2]
         else:
@@ -440,7 +421,7 @@ def load_model_with_info(
             )
 
     elif "fp32" in info_lower:
-        if len(parts) != 3 or parts[2].lower() != "fp32":
+        if len(parts) != 3 or parts[2] != "fp32":
             raise ValueError(
                 f"Invalid FP32 model format '{model_info}'. "
                 f"Expected: [model_name]-[model_version]-fp32 (e.g. unet_depth_3-best-fp32)"
@@ -541,7 +522,9 @@ def load_model_from_mlflow(
 
     artifacts_models = client.list_artifacts(run_id, path="models")
 
-    if str_eq(precision, "int8"):
+    precision = precision.lower()
+
+    if precision == "int8":
         target = target.lower()
         if target in ("eval", "pt2"):
             ext = ".pt2"
@@ -561,7 +544,7 @@ def load_model_from_mlflow(
         ))
 
         print(f"Loaded from MLflow (ID: {run_id[:8]}...): {target_artifact_path}")
-        return _load_pt2(local_weights_path) if str_eq(ext, ".pt2") else _load_pte(local_weights_path)
+        return _load_pt2(local_weights_path) if ext == ".pt2" else _load_pte(local_weights_path)
 
     model_type = params.get("model_type_name")
     if not model_type:
@@ -580,7 +563,9 @@ def load_model_from_mlflow(
         device=device
     )
 
-    if str_eq(model_version, "best"):
+    model_version = model_version.lower()
+
+    if model_version == "best":
         artifacts_best = client.list_artifacts(run_id, path="best_checkpoints")
         pt_files = [a.path for a in artifacts_best if a.path.endswith(".pt")]
 
@@ -591,7 +576,7 @@ def load_model_from_mlflow(
 
         target_artifact_path = min(pt_files, key=get_loss_from_filename)
 
-    elif str_eq(model_version, "latest"):
+    elif model_version == "latest":
         pt_files = [a.path for a in artifacts_models if a.path.endswith(".pt")]
 
         if not pt_files:
@@ -636,9 +621,10 @@ def fetch_metrics(model_info: str, tracker_type: str, tracker_params: dict, data
         base_model_name = model_info
 
     model_tag = get_model_tag(model_name=base_model_name, model_run_id=model_run_id)
+
     run_name = get_test_tracking_name(model_tag, dataset_name)
 
-    if str_in_list(tracker_type, ("local", "json")):
+    if tracker_type in ("local", "json"):
         from src.experiment_tracking import LocalJSONTracker
         
         dir_name = tracker_params.get("output_dir", "experiments")
@@ -650,11 +636,11 @@ def fetch_metrics(model_info: str, tracker_type: str, tracker_params: dict, data
 
         with open(tracking_file_path, 'r') as file:
             tracking_data = json.load(file)
-
-        if str_eq(tracking_data.get("test_dataset", ""), dataset_name):
+        
+        if tracking_data.get("test_dataset", "") == dataset_name:
             metrics = {k: v for k, v in tracking_data.get("metrics", {}).items() if k.startswith("test_")}
             return metrics
-    elif str_eq(tracker_type, "mlflow"):
+    elif tracker_type == "mlflow":
         tracking_uri = tracker_params.get("tracking_uri", "")
 
         if not tracking_uri:
@@ -688,7 +674,7 @@ def fetch_metrics(model_info: str, tracker_type: str, tracker_params: dict, data
             run_data = runs[0].data
         
         if run_data:
-            if run_data.params.get("model_run_id", "") == model_run_id and str_eq(run_data.params.get("test_dataset", ""), dataset_name):
+            if run_data.params.get("model_run_id", "") == model_run_id and run_data.params.get("test_dataset", "") == dataset_name:
                 metrics = {k: v for k, v in run_data.metrics.items() if k.startswith("test_")}
                 return metrics
     else:
@@ -698,15 +684,15 @@ def fetch_metrics(model_info: str, tracker_type: str, tracker_params: dict, data
     return {}
 
 def format_display_name(model_info: str) -> str:
-    precision = "INT8" if str_contains(model_info, "int8") else "FP32"
+    precision = "INT8" if "int8" in model_info else "FP32"
     name_parts = model_info.split("-")
     base_name = name_parts[0]
-    model_version = name_parts[1] if str_eq(precision, "FP32") else None
+    model_version = name_parts[1] if precision == "FP32" else None
     words = base_name.split("_")
     
     formatted_words = [
-        "U-Net" if str_eq(w, "unet")
-        else ("AstroCleaner" if str_eq(w, "astrocleaner") else w.capitalize())
+        "U-Net" if w == "unet"
+        else ("AstroCleaner" if w == "astrocleaner" else w.capitalize())
         for w in words
     ]
 

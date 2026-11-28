@@ -20,9 +20,7 @@ from src.utils import (
     get_model_tag,  
     resolve_model_source,
     get_test_tracking_name,
-    format_model_name,
-    str_eq,
-    str_contains
+    format_model_name
 )
 
 def evaluate_model(
@@ -220,8 +218,8 @@ if __name__ == "__main__":
 
     test_config = TestConfig(**test_params)
 
-    if str_contains(model_info, "int8"):
-        if (len(parts) == 3 and str_eq(parts[2].lower(), "deploy")) or len(parts) == 2:
+    if "int8" in model_info:
+        if len(parts) == 3 and parts[2] == "deploy" or len(parts) == 2:
             raise ValueError(
                 f"Cannot evaluate deploy model '{model_info}' with batch_size={test_config.batch_size}! "
                 f"ExecuTorch (.pte) deploy models are compiled with static batch=1 for edge inference. "
@@ -232,7 +230,7 @@ if __name__ == "__main__":
     else:
         precision = "fp32"
 
-    if str_eq(precision, "fp32"):
+    if precision == "fp32":
         device = "cuda" if torch.cuda.is_available() else "cpu"
         model_version = parts[1]
     else:
