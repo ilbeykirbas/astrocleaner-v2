@@ -137,7 +137,7 @@ class LightDownsamplingLayer(nn.Module):
         current_feats = start_features
         for _ in range(depth):
             next_feats = current_feats * 2
-            # 1. blok kanalı genişletir, 2. blok residual bağlantıyı çalıştırır
+            # 1. block expands channels, 2. block runs the residual connection
             stage = nn.Sequential(
                 InvertedResidual(current_feats, next_feats, expand_ratio=4),
                 InvertedResidual(next_feats, next_feats, expand_ratio=4)
@@ -151,7 +151,7 @@ class LightDownsamplingLayer(nn.Module):
             x = self.pool(x)
             x = stage(x)
             skips.append(x)
-        # skips[-1] bottleneck/en alt katmandır
+        # skips[-1] is the bottleneck
         return skips[-1], skips[:-1]
 
 class LightUpsamplingLayer(nn.Module):
@@ -160,15 +160,15 @@ class LightUpsamplingLayer(nn.Module):
         self.up_blocks = nn.ModuleList()
         self.upsample = nn.Upsample(scale_factor=2, mode="bilinear", align_corners=False)
 
-        # Derinlik 3 için kanal akışı: 512 -> 256 -> 128 -> 64
-        current_feats = start_features << depth  # Örn: 64 * 8 = 512
+        # Channel flow for depth 3: 512 -> 256 -> 128 -> 64
+        current_feats = start_features << depth  # Example: 64 * 8 = 512
 
         for _ in range(depth):
             skip_feats = current_feats // 2
             out_feats = skip_feats
             
-            # Upsample kanal değiştirmez (current_feats kalır). 
-            # Skip eklendiğinde giriş kanalı: current_feats + skip_feats
+            # Upsample doesn't change channels (current_feats stays). 
+            # In channels when skip is added: current_feats + skip_feats
             self.up_blocks.append(
                 LightDecoderConv(
                     in_channels=current_feats + skip_feats, 
