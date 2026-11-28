@@ -30,7 +30,7 @@ class ExecuTorchEvalWrapper(torch.nn.Module):
         self.program = self.runtime.load_program(path_obj)
         self.model_method = self.program.load_method("forward")
         
-    def forward(self, *args, **kwargs):
+    def forward(self, *args):
         inputs = [
             arg.contiguous().cpu() if isinstance(arg, torch.Tensor) else arg 
             for arg in args
@@ -160,11 +160,11 @@ def _apply_checkpoint(model: nn.Module, checkpoint) -> nn.Module:
         model = checkpoint  
     return model
 
-def load_model(
+def _load_model(
     model_name: str,
-    model_dir: str | Path | None = None,
-    precision: str = "fp32",  # 'fp32' or 'int8'
-    target: str = "deploy",    # 'deploy' (.pte) or 'eval' (.pt2)
+    model_dir: str | Path,
+    precision: str = "fp32",  
+    target: str = "deploy",    
     model_type: str | None = None,
     model_version: str = "latest",
     device: str | None = None,
@@ -175,12 +175,7 @@ def load_model(
     if precision not in ("fp32", "int8"):
         raise ValueError(f"Invalid precision: '{precision}'. Must be 'fp32' or 'int8'.")
 
-    if model_dir is None:
-        model_path_obj = get_project_path(config.get("models", {}).get("paths", {}).get("dir_name", "models"))
-    else:
-        model_path_obj = Path(model_dir)
-
-    base_dir = model_path_obj
+    base_dir = Path(model_dir)
 
     target_dir = base_dir / model_name / precision
     if not target_dir.is_dir():
@@ -211,7 +206,7 @@ def load_model(
             
             selected_pte = pte_files[0]
             print(f"Loading .pte ExecuTorch model for deployment/benchmark: {selected_pte.name}")
-            return _load_pte(selected_pte)  # [DEĞİŞTİ] ortak yardımcı fonksiyon
+            return _load_pte(selected_pte) 
         
         else:
             raise ValueError(f"Invalid target: '{target}'. Expected 'eval' or 'deploy'.")
@@ -243,14 +238,8 @@ def load_model(
     print(f"Selected FP32 Checkpoint ({model_version}): {selected_file.name}")
 
     models_params_cfg = config.get("models", {}).get("params", {})
-    clean_key = target_dir.parent.name if target_dir.name in ("fp32", "int8") else target_dir.name
-    clean_key = clean_key.replace("_fp32", "").replace("_int8", "")
 
-    matched_config_key = None
-    if model_name in models_params_cfg:
-        matched_config_key = model_name
-    elif clean_key in models_params_cfg:
-        matched_config_key = clean_key
+    matched_config_key = model_name if model_name in models_params_cfg else None
 
     if matched_config_key:
         m_params = models_params_cfg[matched_config_key]
@@ -262,8 +251,10 @@ def load_model(
         folder_str = target_dir.as_posix().lower()
         resolved_type = model_type or ("mobile_unet" if "mobile" in folder_str else "unet")
         depth_match = re.search(r"(?:depth_|d_)(\d+)", folder_str)
+
         if not depth_match:
             raise ValueError(f"Depth could not be determined for '{model_name}'.")
+
         depth = int(depth_match.group(1))
         kernel_size = 3
         start_features = 64
@@ -276,13 +267,13 @@ def load_model(
     model.eval()
     return model
 
-def load_model_from_hf(
+def _load_model_from_hf(
     repo_id: str,
     model_name: str,
     precision: str = "fp32",
     target: str = "deploy",
     model_version: str = "latest",
-    revision: str | None = None,   # reproducibility için commit hash / tag verilebilir
+    revision: str | None = None,   
     device: str | None = None,
 ) -> nn.Module:
     precision = precision.lower()
@@ -406,7 +397,7 @@ def load_model_with_info(
 
     if "int8" in info_lower:
         precision = "int8"
-        model_version = "latest"  # default
+        model_version = "best"  # default
         
         if len(parts) == 2:
             model_name = parts[0]
@@ -441,7 +432,7 @@ def load_model_with_info(
     models_dir = get_project_path(model_dir_path)
 
     if hf_repo:
-        loaded_model = load_model_from_hf(
+        loaded_model = _load_model_from_hf(
             repo_id=hf_repo,
             model_name=model_name,
             precision=precision,
@@ -453,7 +444,7 @@ def load_model_with_info(
     elif model_run_id:
         if not tracker_params:
             raise ValueError("Tracker parameters must be provided if using MLflow to load model.")
-        loaded_model = load_model_from_mlflow(
+        loaded_model = _load_model_from_mlflow(
             tracking_uri=tracker_params["tracking_uri"],
             experiment_name=tracker_params["project_name"],
             model_run_id=model_run_id,
@@ -464,7 +455,7 @@ def load_model_with_info(
             device=device
         )
     else:
-        loaded_model = load_model(
+        loaded_model = _load_model(
             model_dir=models_dir,
             model_name=model_name,
             model_version=model_version,
@@ -475,7 +466,7 @@ def load_model_with_info(
     return loaded_model, model_info
 
 
-def load_model_from_mlflow(
+def _load_model_from_mlflow(
     model_name: str,
     tracking_uri: str = "sqlite:///mlruns.db",
     experiment_name: str = "satellite-imagery-denoising",

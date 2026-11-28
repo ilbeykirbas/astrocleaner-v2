@@ -36,15 +36,3 @@ def cosmic_ray(x: tv_tensors.Image) -> tv_tensors.Image:
     out = x.clone()
     out[:, ys, xs] = 1.0
     return tv_tensors.wrap(out, like=x) # type: ignore
-
-# def random_noise(x):
-#     if torch.rand(1).item() < 0.2:
-#         return x                              # identity örnek
-#     out = x.clone()
-#     u = lambda a, b: torch.empty(1).uniform_(a, b).item() 
-#     if torch.rand(1).item() < 0.5: out = salt_pepper(out, u(0.01, 0.10))
-#     if torch.rand(1).item() < 0.4: out = speckle(out, u(0.05, 0.2))
-#     if torch.rand(1).item() < 0.3: out = row_stripe(out, u(0.05, 0.15))
-#     if torch.rand(1).item() < 0.4: out = poisson(out, u(50, 150))
-#     if torch.rand(1).item() < 0.3: out = cosmic_ray(out)
-#     return out
