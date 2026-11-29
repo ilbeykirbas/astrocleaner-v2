@@ -5,6 +5,7 @@ models/
 mlruns/
 plots/
 local_scripts/
+results/
 experiments/
 mlruns.db
 config.yaml
