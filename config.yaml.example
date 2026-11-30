@@ -91,7 +91,7 @@ models:
             start_features: 64
 
 # -----------------------------------------------------------------------------
-# Pretrained weights on Hugging Face (used when `model_source: huggingface`).
+# Pretrained weights on Hugging Face (used when `model_source: huggingface | hf`).
 # `revision` pins an exact commit for reproducibility.
 # -----------------------------------------------------------------------------
 hf_models:
