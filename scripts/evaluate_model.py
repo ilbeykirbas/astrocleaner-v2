@@ -150,7 +150,7 @@ if __name__ == "__main__":
 
     parser.add_argument(
         "--model_source",
-        choices=["local", "mlflow", "hf"], 
+        choices=["local", "mlflow", "hf", "huggingface"], 
         default=None,
         help="Model source to load model from. Can be 'local', 'mlflow' or 'hf'."
     )
