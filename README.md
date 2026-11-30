@@ -316,7 +316,7 @@ astrocleaner-v2/
 │   ├── experiment_tracking.py   # MLflow / local trackers
 │   ├── config.py                # Typed config dataclasses
 │   └── utils.py                 # Model building/loading, config loading, helpers
-├── results/                     # Benchmark reports and comparison plots
+├── results/                     # Benchmark reports 
 └── assets/                      # README figures (architecture, benchmarks)
 ```
 
