@@ -131,7 +131,7 @@ All models in this and the following comparison tables share one training protoc
 
 Depth 4 is 4× larger for +0.11 to +0.14 dB PSNR, and for Mobile U-Net there is no SSIM gain at all.
 
-Plots and raw tables for every comparison are in [`assets/benchmarks/`](assets/benchmarks/).
+Plots for every comparison are in [`assets/benchmarks/`](assets/benchmarks/).
 
 > **Note on run-to-run variance.** The same model can show different absolute latencies across benchmark invocations (for example, Mobile U-Net FP32 reads 14 to 18 ms across reports) because they were run in separate sessions. Compare models *within* a report. Rankings are consistent across all reports.
 
