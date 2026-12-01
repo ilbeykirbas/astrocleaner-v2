@@ -4,6 +4,7 @@ data/
 models/
 mlruns/
 plots/
+results/
 local_scripts/
 experiments/
 mlruns.db
