@@ -13,7 +13,7 @@ AstroCleaner V2 is the edge-deployment version of [AstroCleaner](https://github.
 | Throughput | 59.7 FPS | **217 FPS** |
 | Peak RAM delta | 177 MB | **55 MB** |
 
-> INT8 is ~3.9× smaller and ~3.6× faster than FP32, for a 0.25 dB PSNR and 0.009 SSIM drop. Numbers come from `results/astrocleaner_benchmark_test`. See [Benchmark methodology](#benchmark-methodology) before comparing them with other hardware.
+> INT8 is ~3.9× smaller and ~3.6× faster than FP32, for a 0.25 dB PSNR and 0.009 SSIM drop. Numbers come from `test_results/astrocleaner_benchmark_test`. See [Benchmark methodology](#benchmark-methodology) before comparing them with other hardware.
 
 ---
 
@@ -318,7 +318,7 @@ astrocleaner-v2/
 │   ├── experiment_tracking.py   # MLflow / local trackers
 │   ├── config.py                # Typed config dataclasses
 │   └── utils.py                 # Model building/loading, config loading, helpers
-├── results/                     # Benchmark reports 
+├── test_results/                     # Benchmark reports 
 └── assets/                      # README figures (architecture, benchmarks)
 ```
 
