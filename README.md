@@ -251,13 +251,15 @@ Model sources: `mlflow` (default), `local`, `hf`. `.pte` deploy models are stati
 ### 4. Quantize to INT8
 
 ```bash
-python -m scripts.quantizing --model_info astrocleaner_v2-best --get_ep # The script automatically retrieves the FP32 version of the model; therefore, you do not need to add "-fp32" to the end of the model info.
+python -m scripts.quantizing --model_info astrocleaner_v2-best --get_ep 
 ```
 
 Runs PT2E post-training quantization (per-channel symmetric, `XNNPACKQuantizer`) with calibration on 500 samples, then exports:
 
 - `*_xnnpack_int8_eval.pt2`: dynamic-batch exported program, for accuracy evaluation (needs `--get_ep`)
 - `*.pte`: static batch-1 ExecuTorch program lowered to XNNPACK, for deployment
+
+> The script automatically retrieves the FP32 version of the model; therefore, you do not need to add "-fp32" to the end of the model info.
 
 ### 5. Benchmark
 
