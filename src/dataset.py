@@ -75,13 +75,13 @@ def create_dataset(
     dynamic_train: bool = False,
     config: dict | None = None,
     data_from_kaggle: bool = False,
-    augment: bool = False,
+    augment: bool | None = None,
     dynamic_seed: int | None = 42
 ) -> Dataset:
     cfg = config or load_config()
     split = split.lower()
     is_train = split == "train"
-    should_augment = augment if is_train else False
+    should_augment = (is_train if augment is None else augment) if is_train else False
 
     if is_train and dynamic_train:
         raw_dataset_path = cfg.get("data", {}).get("paths", {}).get("eurosat_dataset", "")

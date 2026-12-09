@@ -19,7 +19,9 @@ def main():
 
     dataset_path_obj = get_project_path(raw_dataset_path)
 
-    cached_splits_path = get_project_path(Path("data") / "cached_splits")
+    data_dir_name = Path(config.get("data", {}).get("paths", {}).get("dir_name", "data"))
+    cached_splits_name = Path(config.get("data", {}).get("paths", {}).get("cached_splits_path", "cached_splits"))
+    cached_splits_path = get_project_path(data_dir_name / cached_splits_name)
 
     csv_annotations = config.get("data", {}).get("paths", {}).get("annotations", {})
     if not csv_annotations:
